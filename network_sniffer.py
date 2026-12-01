@@ -1,33 +1,28 @@
-from scapy.all import sniff, IP, TCP, UDP
+from scapy.all import sniff, IP, TCP, UDP, Raw, conf
 
 def packet_analyzer(packet):
-    # Check if packet has IP layer
-    if packet.haslayer(IP):
-        src_ip = packet[IP].src
-        dest_ip = packet[IP].dst
-        protocol = packet[IP].proto
+    if not packet.haslayer(IP):
+        return
 
-        print("\n==============================")
-        print("Source IP:", src_ip)
-        print("Destination IP:", dest_ip)
+    print("\n==============================")
+    print("Source IP:", packet[IP].src)
+    print("Destination IP:", packet[IP].dst)
 
-        # Check protocol
-        if packet.haslayer(TCP):
-            print("Protocol: TCP")
-            print("Source Port:", packet[TCP].sport)
-            print("Destination Port:", packet[TCP].dport)
+    if packet.haslayer(TCP):
+        print("Protocol: TCP")
+        print("Source Port:", packet[TCP].sport)
+        print("Destination Port:", packet[TCP].dport)
+    elif packet.haslayer(UDP):
+        print("Protocol: UDP")
+        print("Source Port:", packet[UDP].sport)
+        print("Destination Port:", packet[UDP].dport)
+    else:
+        print("Protocol: Other (proto number", packet[IP].proto, ")")
 
-        elif packet.haslayer(UDP):
-            print("Protocol: UDP")
-            print("Source Port:", packet[UDP].sport)
-            print("Destination Port:", packet[UDP].dport)
+    # Raw holds the actual application data
+    if packet.haslayer(Raw):
+        print("Payload:", bytes(packet[Raw].load)[:100])  # first 100 bytes
 
-        else:
-            print("Protocol: Other")
-
-        # Display payload
-        if packet.haslayer(TCP) and packet[TCP].payload:
-            print("Payload:", packet[TCP].payload)
-
+print("Interface:", conf.iface)
 print("Starting Network Sniffer...")
-sniff(prn=packet_analyzer, count=10)
+sniff(prn=packet_analyzer, count=10, store=False, filter="ip")
